@@ -1,0 +1,25 @@
+[project]
+name = "pyrolysis-data-extract"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "rinarlj", email = "rinaralijaona4@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pymupdf>=2.2",
+]
+
+[project.scripts]
+pyrolysis-data-extract = "pyrolysis_data_extract:main"
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
+]

@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+
+# Experimental data
+data/raw/*
+data/processed/*
+experiments/results/*
+
+# Keep directory documentation
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!experiments/results/.gitkeep
+
+# Model checkpoints
+checkpoints/
+models/
+*.safetensors
+*.bin
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+
+# uv
+.python-version
