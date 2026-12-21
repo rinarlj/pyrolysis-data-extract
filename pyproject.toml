@@ -8,7 +8,18 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "accelerate>=1.16.0",
+    "bitsandbytes>=0.51.0",
+    "boto3>=1.45.5",
+    "catmining",
+    "fireworks-ai>=1.2.47",
+    "nltk>=3.10.4",
+    "openai>=3.74.1",
+    "openpyxl>=3.1.5",
+    "pandas>=2.3.3",
     "pymupdf>=2.2",
+    "torch>=2.16.0",
+    "transformers>=4.57.6",
 ]
 
 [project.scripts]
@@ -23,3 +34,11 @@ dev = [
     "ipykernel>=7.4.0",
     "pytest>=9.2.0",
 ]
+
+[tool.uv.workspace]
+members = [
+    "external/CatMiner",
+]
+
+[tool.uv.sources]
+catmining = { workspace = true, editable = true }
