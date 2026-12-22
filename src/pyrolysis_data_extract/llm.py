@@ -1,27 +1,20 @@
+"""Loads the local model and wraps it in the OpenAI-style client CatMiner expects."""
 import os
-
 from types import SimpleNamespace
 
 import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-from transformers import (
-    AutoTokenizer,
-    AutoModelForCausalLM,
-    BitsAndBytesConfig
-)
+MODEL_NAME = "Qwen/Qwen3-4B-Instruct-2507"
 
 
 class LocalTransformersClient:
-    """
-    Adapt a local Hugging Face model to the OpenAI client interface
-    expected by CatMiner.
-    """
 
     def __init__(self, model, tokenizer):
-
         self.model = model
         self.tokenizer = tokenizer
 
+        # Mimic the OpenAI client interface expected by CatMiner
         self.chat = SimpleNamespace(
             completions=SimpleNamespace(
                 create=self.create_completion
@@ -37,7 +30,7 @@ class LocalTransformersClient:
         **kwargs
     ):
 
-        # Convert conversation messages into Qwen input tokens.
+        # Convert conversation messages into a Qwen prompt
         inputs = self.tokenizer.apply_chat_template(
             messages,
             tokenize=True,
@@ -48,7 +41,7 @@ class LocalTransformersClient:
 
         input_tokens = inputs["input_ids"].shape[1]
 
-        # Generate the response locally.
+        # Generate response locally
         with torch.inference_mode():
 
             generated = self.model.generate(
@@ -58,7 +51,7 @@ class LocalTransformersClient:
                 pad_token_id=self.tokenizer.eos_token_id
             )
 
-        # Keep only newly generated tokens.
+        # Extract only newly generated tokens
         output_ids = generated[0][input_tokens:]
 
         answer = self.tokenizer.decode(
@@ -66,7 +59,7 @@ class LocalTransformersClient:
             skip_special_tokens=True
         ).strip()
 
-        # Return an OpenAI-compatible response.
+        # Return an OpenAI-compatible response structure
         return SimpleNamespace(
             choices=[
                 SimpleNamespace(
@@ -82,29 +75,27 @@ class LocalTransformersClient:
         )
 
 
-def load_local_model(model_name: str):
-    """
-    Load the Qwen model using 4-bit NF4 quantization.
-    """
-
+def load_client(model_name=MODEL_NAME):
+    # Check GPU availability
     if not torch.cuda.is_available():
-        raise RuntimeError(
-            "A CUDA-enabled GPU is required for this configuration."
-        )
+        raise RuntimeError("A CUDA GPU is required.")
 
     print("GPU:", torch.cuda.get_device_name(0))
 
+    # 4-bit quantization
     quantization_config = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.float16,
+        bnb_4bit_compute_dtype=torch.bfloat16,
         bnb_4bit_use_double_quant=True
     )
 
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    # Load tokenizer
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
+    # Load model
     model = AutoModelForCausalLM.from_pretrained(
-        model_name,
+        MODEL_NAME,
         quantization_config=quantization_config,
         device_map="auto",
         torch_dtype=torch.float16
@@ -112,46 +103,7 @@ def load_local_model(model_name: str):
 
     model.eval()
 
-    # CatMiner's OpenAI-compatible helper reads this environment variable.
-    os.environ["model"] = model_name
+    print("Model loaded successfully:", MODEL_NAME)
 
-    client = LocalTransformersClient(
-        model=model,
-        tokenizer=tokenizer
-    )
-
-    return client
-
-
-def test_local_client(client, model_name: str):
-    """
-    Simple test using the same kind of artificial question
-    as in the original notebook.
-    """
-
-    test_messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are a scientific information extraction assistant."
-            )
-        },
-        {
-            "role": "user",
-            "content": (
-                "What is the difference between "
-                "polypropylene and polyethylene?"
-            )
-        }
-    ]
-
-    response = client.chat.completions.create(
-        model=model_name,
-        messages=test_messages,
-        temperature=0,
-        max_tokens=200
-    )
-
-    print(response.choices[0].message.content)
-    print("Input tokens:", response.usage.prompt_tokens)
-    print("Output tokens:", response.usage.completion_tokens)
+    os.environ["model"] = model_name   # read by CatMiner
+    return LocalTransformersClient(model=model, tokenizer=tokenizer)
