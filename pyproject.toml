@@ -1,29 +1,17 @@
 [project]
-name = "pyrolysis-data-extract"
+name = "pyrolysis-extraction"
 version = "0.1.0"
-description = "Add your description here"
+description = "Pyrolysis data extraction with CatMiner and a local LLM"
 readme = "README.md"
-authors = [
-    { name = "rinarlj", email = "rinaralijaona4@gmail.com" }
-]
-requires-python = ">=3.12"
+requires-python = "==3.13.*"
 dependencies = [
-    "accelerate>=1.16.0",
-    "bitsandbytes>=0.51.0",
-    "boto3>=1.45.6",
-    "fireworks-ai>=1.2.48",
-    "nltk>=3.10.4",
-    "openai>=3.74.1",
-    "openpyxl>=3.1.5",
-    "pandas>=3.1.2",
-    "pymupdf>=2.3",
-    "torch>=2.16.0",
-    "transformers>=5.27.1",
+    "accelerate", "bitsandbytes", "boto3", "catmining", "fireworks-ai", "nltk",
+    "openai", "openpyxl",
+    "pandas", "pymupdf", "torch", "transformers",
 ]
 
-[project.scripts]
-pyrolysis-data-extract = "pyrolysis_data_extract:main"
+[tool.uv]
+package = false
 
-[build-system]
-requires = ["uv_build>=0.12.17,<0.13.0"]
-build-backend = "uv_build"
+[tool.uv.sources]
+catmining = { path = "external/CatMiner", editable = true }
